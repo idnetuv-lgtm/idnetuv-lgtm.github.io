@@ -55,6 +55,16 @@
 - Extension paste payload compatibility against current extension version.
 - Restore/undo integrity across mixed platform records.
 
+## Additional risks identified during the functional audit
+
+1. **Potential stored XSS in Daily Work Log:** activity HTML is inserted into the table and preview with `innerHTML`. Imported JSON or cloud data can carry markup; Quill editor output should be sanitized before it is rendered. Tags are also interpolated into markup and inline handlers.
+2. **Local data is cleared on logout:** the signed-out auth callback calls `saveLogs([])`. This can discard unsynced local work; the behavior needs an explicit product decision (backup/confirm, separate per-user local storage, or intentional wipe).
+3. **TikTok date ambiguity:** the importer assigns the current year to source values such as `February 20`. Imports covering a year boundary or historical exports can land on the wrong date.
+4. **Instagram date assumptions:** the CSV parser assumes `MM/DD/YYYY` for `Waktu penerbitan` and uses a comma-delimited parser. Validate against current Meta exports and locale variants.
+5. **LinkedIn import gap:** LinkedIn supports extension paste import but does not expose a dedicated CSV/XLSX importer, unlike Instagram and TikTok.
+6. **Social insight storage is browser-local:** data is stored in `localStorage`, so it is not synced across devices and can be removed by browser data cleanup.
+7. **Image storage pressure:** Daily Work Log compresses images but still stores them as data URLs inside the local JSON payload; large image sets can approach browser storage limits.
+
 ## Modernization principles
 - Preserve existing `localStorage` keys and legacy JSON import format.
 - Preserve generic internal post schema unless a migration is tested.
@@ -65,13 +75,14 @@
 - Release via PR from this branch; never update `main` directly.
 
 ## Planned phases
-1. Stabilize data paths: validated social/work-log JSON import, CSV formula neutralization and BOM, object URL cleanup, resilient Supabase read errors.
-2. Verify semantic mappings and platform-specific exports; confirm TikTok date handling and source-header compatibility against real exports.
-3. Stabilize charts: cancel animation on teardown, respect reduced motion/page visibility, avoid duplicate listeners.
-4. Improve launcher and shared design tokens without changing business workflows.
-5. Expand tests for schema normalization, CSV generation, import parsing, engagement math, aggregation and history; run `node test.js` from a repository checkout.
-6. Refactor shared script into modules only after test coverage, while retaining a compatibility facade for existing HTML.
-7. Validate in browser on desktop/mobile and publish preview via PR only.
+1. Address stored-HTML sanitization and logout data retention before broad rollout.
+2. Stabilize data paths: validated social/work-log JSON import, CSV formula neutralization and BOM, object URL cleanup, resilient Supabase read errors.
+3. Verify semantic mappings and platform-specific exports; confirm TikTok date handling and source-header compatibility against real exports.
+4. Stabilize charts: cancel animation on teardown, respect reduced motion/page visibility, avoid duplicate listeners.
+5. Improve launcher and shared design tokens without changing business workflows.
+6. Expand tests for schema normalization, CSV generation, import parsing, engagement math, aggregation and history; run `node test.js` from a repository checkout.
+7. Refactor shared script into modules only after test coverage, while retaining a compatibility facade for existing HTML.
+8. Validate in browser on desktop/mobile and publish preview via PR only.
 
 ## Change log
 - 2026-11-30: created isolated branch from baseline; no production files changed yet.
@@ -88,3 +99,5 @@
 - CSV escaping was directly checked against quoted text, ordinary strings, numeric values, and a formula-injection payload.
 - The Node.js smoke runner is committed as `test.js`; it still needs execution from a checked-out repository using `node test.js` before release.
 - No authenticated browser session, live Supabase round-trip, real source CSV files, or browser device matrix was available here; those remain unverified.
+
+- 2026-11-30: documented follow-up risks for stored HTML sanitization, logout data retention, TikTok/Instagram date parsing, missing LinkedIn CSV import, and browser storage limits.

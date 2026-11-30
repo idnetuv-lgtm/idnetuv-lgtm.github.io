@@ -36,13 +36,13 @@
 
 ## Findings requiring fixes or further verification
 ### Confirmed from source
-1. LinkedIn CSV export header says Impressions/Reactions/Reposts/Clicks, but values are mapped from generic `reach/likes/shares/saves`; verify and correct semantic mapping before release.
-2. Social JSON load merges data into `allData`; malformed input and schema validation need to be handled before mutation.
+1. LinkedIn CSV/XLSX labels intentionally map generic fields `reach/likes/comments/shares/saves` to platform metrics (Impressions/Reactions/Comments/Reposts/Clicks). The UI labels confirm this mapping; keep the labels and mapping in sync during future changes.
+2. Social JSON load merges data into `allData`; validation is now performed before mutation for combined-platform and legacy JSON structures.
 3. CSV/XLSX imports depend on source-specific headers/date parsing and should report skipped rows and validation errors.
-4. `requestAnimationFrame` glow loop should stop when disabled, chart destroyed, page hidden, or chart replaced.
-5. Daily work-log cloud load ignores Supabase query `error` and can report success with empty data on failure.
-6. Local JSON work-log import uses unguarded JSON.parse and writes imported rows without validating schema.
-7. UI pages use inline handlers extensively, increasing CSP and maintainability constraints.
+4. `requestAnimationFrame` glow loop now stops before chart early returns/replacements; visibility-aware pausing remains a follow-up.
+5. Daily work-log cloud load/save now surfaces Supabase errors; an account with no cloud row preserves local data instead of replacing it with an empty array.
+6. Local JSON work-log import now catches parse errors and validates the logs array, dates, activity, tags, and image attachments before replacement.
+7. UI pages use inline handlers extensively, increasing CSP and maintainability constraints. The launcher was redesigned with an accessible instructions dialog and an entry card for LinkedIn.
 8. `script.js` is a 3,234-line monolith; repeated DOM rendering and compatibility placeholders complicate testing.
 9. `test.js` is a one-off file reader, not automated regression coverage.
 10. Data persistence is browser-local for social dashboards; cross-device sync/backup is not implemented there.
@@ -65,8 +65,8 @@
 - Release via PR from this branch; never update `main` directly.
 
 ## Planned phases
-1. Stabilize data paths: validated JSON import, CSV escaping/BOM, object URL cleanup, resilient Supabase read errors.
-2. Fix metric mappings: LinkedIn semantic mapping and platform-specific exports; verify TikTok field semantics.
+1. Stabilize data paths: validated social/work-log JSON import, CSV formula neutralization and BOM, object URL cleanup, resilient Supabase read errors.
+2. Verify semantic mappings and platform-specific exports; confirm TikTok date handling and source-header compatibility against real exports.
 3. Stabilize charts: cancel animation on teardown, respect reduced motion/page visibility, avoid duplicate listeners.
 4. Improve launcher and shared design tokens without changing business workflows.
 5. Add tests for schema normalization, CSV generation, import parsing, engagement math, aggregation and history.
@@ -75,3 +75,8 @@
 
 ## Change log
 - 2026-11-30: created isolated branch from baseline; no production files changed yet.
+
+## Change log
+- 2026-11-30: validated social JSON imports before mutation; hardened CSV exports with formula neutralization, UTF-8 BOM, and object-URL cleanup; fixed chart animation teardown on empty states.
+- 2026-11-30: hardened Daily Work Log local JSON import and Supabase load/save error handling; preserves local work when the cloud account has no row.
+- 2026-11-30: redesigned launcher and added a LinkedIn entry card; retained existing app routes and extension download target.

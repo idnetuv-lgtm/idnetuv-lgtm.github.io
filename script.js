@@ -687,6 +687,12 @@ window.dataStore = window.dataStore || { profile: {}, profileSnapshots: {}, post
     function renderAdvancedChart() {
         initChartControls();
 
+        // Stop the previous animation before any early return or chart replacement.
+        if (window._glowRAF) {
+            try { cancelAnimationFrame(window._glowRAF); } catch (e) { }
+            window._glowRAF = null;
+        }
+
         // define glow plugin once (idempotent)
         if (!window._chartGlowPluginRegistered) {
             const glowPlugin = {
@@ -773,13 +779,22 @@ window.dataStore = window.dataStore || { profile: {}, profileSnapshots: {}, post
         } catch (e) { }
 
         if (filteredDates.length === 0) {
-            if (window._profileChart) window._profileChart.destroy();
+            if (window._profileChart) {
+                window._profileChart.destroy();
+                window._profileChart = null;
+            }
             return;
         }
 
         // 3. Get Selected Metrics (from pill toggles)
         const selectedKeys = Array.from(document.querySelectorAll('#chartMetricsSelector .metric-toggle.active')).map(el => el.dataset.key);
-        if (selectedKeys.length === 0) return; // No metric selected
+        if (selectedKeys.length === 0) {
+            if (window._profileChart) {
+                window._profileChart.destroy();
+                window._profileChart = null;
+            }
+            return; // No metric selected
+        }
 
         // Get grouping
         const grouping = document.getElementById('chartGrouping') ? document.getElementById('chartGrouping').value : 'post';
@@ -1586,7 +1601,7 @@ window.dataStore = window.dataStore || { profile: {}, profileSnapshots: {}, post
 
                     if (parsed.length < 2) { alert('File CSV kosong atau format tidak sesuai.'); return; }
 
-                    const headers = parsed[0].map(h => h.replace(/^["']|["']$/g, '').trim());
+                    const headers = parsed[0].map(h => h.replace(/^\uFEFF/, '').replace(/^["']|["']$/g, '').trim());
                     const jsonRows = [];
                     for (let i = 1; i < parsed.length; i++) {
                         if (parsed[i].length <= 1) continue;
@@ -2222,70 +2237,126 @@ ${metricsCols}
     window.saveEditData = saveEditData;
 
     // export/import
+    function csvEscape(value) {
+        const raw = value === null || value === undefined ? "" : String(value);
+        // Prevent spreadsheet formula execution from user-controlled text cells.
+        const safe = typeof value === "string" && /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? "'" + raw : raw;
+        return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        try {
+            anchor.click();
+        } finally {
+            anchor.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+    }
+
     function exportJson() {
         // export combined allData 
         const plat = window.CURRENT_PLATFORM || 'instagram';
         if (window.allData) window.allData[plat] = window.dataStore; // ensure sync before export
-        const blob = new Blob([JSON.stringify(window.allData, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+        const blob = new Blob([JSON.stringify(window.allData, null, 2)], { type: "application/json;charset=utf-8" });
         const filename = "insight_data_all_platforms.json";
-        a.download = filename; a.click();
+        downloadBlob(blob, filename);
     }
     window.exportJson = exportJson;
 
     function loadJson(event) {
-        const file = event?.target?.files && event.target.files[0];
+        const fileInput = event?.target;
+        const file = fileInput?.files && fileInput.files[0];
         if (!file) return;
+
         const reader = new FileReader();
         reader.onload = function (e) {
             try {
                 const parsed = JSON.parse(e.target.result);
+                const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+                if (!isRecord(parsed)) throw new Error("Struktur JSON harus berupa object.");
 
-                // Determine if it's a combined platform JSON or legacy/single platform
-                const plat = window.CURRENT_PLATFORM || 'instagram';
+                const platformKeys = ["instagram", "tiktok", "linkedin"];
+                const hasPlatformData = platformKeys.some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+                const validateSlice = (slice, label) => {
+                    if (!isRecord(slice)) throw new Error("Data " + label + " harus berupa object.");
+                    ["profile", "profileSnapshots", "posts"].forEach(key => {
+                        if (slice[key] !== undefined && !isRecord(slice[key])) {
+                            throw new Error("Field " + label + "." + key + " harus berupa object.");
+                        }
+                    });
+                    if (isRecord(slice.posts)) {
+                        Object.entries(slice.posts).forEach(([date, postGroup]) => {
+                            if (!isRecord(postGroup)) throw new Error("Data post pada " + date + " tidak valid.");
+                            if (postGroup._items !== undefined && !Array.isArray(postGroup._items)) {
+                                throw new Error("Daftar post pada " + date + " harus berupa array.");
+                            }
+                            if (Array.isArray(postGroup._items) && !postGroup._items.every(isRecord)) {
+                                throw new Error("Ada item post yang tidak valid pada " + date + ".");
+                            }
+                            if (postGroup._variants !== undefined && !Array.isArray(postGroup._variants)) {
+                                throw new Error("Daftar varian post pada " + date + " harus berupa array.");
+                            }
+                        });
+                    }
+                };
 
-                if (parsed.instagram || parsed.tiktok || parsed.linkedin) {
-                    // It's a combined JSON, merge new data into allData
-                    Object.assign(window.allData, parsed);
+                if (hasPlatformData) {
+                    platformKeys.forEach(key => {
+                        if (Object.prototype.hasOwnProperty.call(parsed, key)) validateSlice(parsed[key], key);
+                    });
+                } else {
+                    const legacyKeys = ["profile", "profileSnapshots", "posts"];
+                    if (!legacyKeys.some(key => Object.prototype.hasOwnProperty.call(parsed, key))) {
+                        throw new Error("File tidak berisi data platform yang dikenali.");
+                    }
+                    validateSlice(parsed, "legacy");
+                }
 
-                    // Reassign dataStore to active platform
+                // Validation completes before any live data is mutated.
+                const plat = window.CURRENT_PLATFORM || "instagram";
+                if (hasPlatformData) {
+                    platformKeys.forEach(key => {
+                        if (Object.prototype.hasOwnProperty.call(parsed, key)) window.allData[key] = parsed[key];
+                    });
                     if (!window.allData[plat]) {
-                        window.allData[plat] = { profile: {}, posts: {} };
+                        window.allData[plat] = { profile: {}, profileSnapshots: {}, posts: {} };
                     }
                     window.dataStore = window.allData[plat];
                 } else {
-                    // It's Legacy JSON. Merge it into the CURRENT platform slice only.
                     if (parsed.profile) window.dataStore.profile = Object.assign({}, window.dataStore.profile || {}, parsed.profile);
                     if (parsed.profileSnapshots) window.dataStore.profileSnapshots = Object.assign({}, window.dataStore.profileSnapshots || {}, parsed.profileSnapshots);
                     if (parsed.posts) {
-                        Object.keys(parsed.posts).forEach(d => {
-                            const p = parsed.posts[d] || {};
-                            if (!window.dataStore.posts[d]) window.dataStore.posts[d] = { _items: [] };
+                        Object.keys(parsed.posts).forEach(date => {
+                            const group = parsed.posts[date] || {};
+                            if (!window.dataStore.posts[date]) window.dataStore.posts[date] = { _items: [] };
 
-                            // If parsed has _items already use them
                             let itemsToAdd = [];
-                            if (Array.isArray(p._items)) {
-                                itemsToAdd = p._items.map(v => normalizeItem(v));
+                            if (Array.isArray(group._items)) {
+                                itemsToAdd = group._items.map(item => normalizeItem(item));
                             } else {
-                                // legacy: main object + optional _variants
-                                const main = Object.assign({}, p);
+                                const main = Object.assign({}, group);
                                 const variants = Array.isArray(main._variants) ? main._variants : [];
-                                if (main._variants) delete main._variants;
+                                delete main._variants;
                                 itemsToAdd.push(normalizeItem(main));
-                                (variants || []).forEach(v => itemsToAdd.push(normalizeItem(v)));
+                                variants.forEach(item => itemsToAdd.push(normalizeItem(item)));
                             }
 
-                            const exist = Array.isArray(window.dataStore.posts[d]._items) ? window.dataStore.posts[d]._items : [];
-                            window.dataStore.posts[d]._items = [...exist, ...itemsToAdd];
+                            const existing = Array.isArray(window.dataStore.posts[date]._items) ? window.dataStore.posts[date]._items : [];
+                            window.dataStore.posts[date]._items = [...existing, ...itemsToAdd];
                         });
                     }
-                    // Sync back to master object
                     window.allData[plat] = window.dataStore;
                 }
 
-                if (window.persistData) window.persistData();
-                // normalize fully to ensure new structure
+                if (parsed.lastGlobalEdit) dataStore.lastGlobalEdit = parsed.lastGlobalEdit;
                 normalizePostsStructure();
+                if (window.persistData) window.persistData();
                 generateMonthOptions();
                 generateProfileMonthOptions();
                 renderTableFiltered();
@@ -2293,33 +2364,30 @@ ${metricsCols}
                 renderUsernameAreas();
                 updateMonthlyReachDisplay();
                 updateMonthlyImpressionsDisplay();
-                updateStatsUI(); // Panggil pembaruan statistik
+                updateStatsUI();
                 renderTagCloud();
-                updateStatsUI(); // Panggil pembaruan statistik
-                renderTagCloud();
-
-                // Restore lastGlobalEdit if present (Backward Compatibility: if missing, keep existing or set current? Let's respect file if exists)
-                if (parsed.lastGlobalEdit) {
-                    dataStore.lastGlobalEdit = parsed.lastGlobalEdit;
-                }
                 updateLastEditedDisplay();
 
-                // turn footer Load JSON button grey and disable animated stroke
                 try {
-                    const loadBtn = document.getElementById('loadJsonFooterBtn') || document.querySelector('label[for="jsonFileFooter"]');
+                    const loadBtn = document.getElementById("loadJsonFooterBtn") || document.querySelector('label[for="jsonFileFooter"]');
                     if (loadBtn) {
-                        loadBtn.classList.remove('stroke-loop', 'pulse-attention');
-                        loadBtn.classList.add('loaded');
+                        loadBtn.classList.remove("stroke-loop", "pulse-attention");
+                        loadBtn.classList.add("loaded");
                     }
-                } catch (e) { /* ignore */ }
+                } catch (e) { }
 
                 try { renderAdvancedChart(); } catch (e) { }
-
                 alert("Data JSON berhasil dimuat! (" + Object.keys(dataStore.posts || {}).length + " tanggal, " + Object.keys(dataStore.profileSnapshots || {}).length + " snapshot)");
             } catch (err) {
-                console.error('loadJson error', err);
-                alert("File JSON tidak valid atau terjadi kesalahan parsing: " + (err && err.message ? err.message : 'unknown error'));
+                console.error("loadJson error", err);
+                alert("File JSON tidak valid atau terjadi kesalahan: " + (err && err.message ? err.message : "unknown error"));
+            } finally {
+                if (fileInput) fileInput.value = "";
             }
+        };
+        reader.onerror = function () {
+            alert("File JSON gagal dibaca. Coba pilih file lain.");
+            if (fileInput) fileInput.value = "";
         };
         reader.readAsText(file);
     }
@@ -2365,9 +2433,9 @@ ${metricsCols}
                 rows.push(rowCols);
             });
         });
-        const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = mode === "filter" ? "posts_filtered.csv" : "posts_all.csv"; a.click();
+        const csv = "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        downloadBlob(blob, mode === "filter" ? "posts_filtered.csv" : "posts_all.csv");
     }
     window.exportCsvPosts = function () { exportCsvPostsMode("all"); };
     window.exportCsvPostsFiltered = function () { exportCsvPostsMode("filter"); };
@@ -2379,9 +2447,9 @@ ${metricsCols}
             ["Username", "Profile URL", "Followers Start", "Followers End", "Male %", "Female %", "18-24", "25-34", "35-44", "45-54", "55-64"],
             [p.username ? ("@" + normalizeUsername(p.username)) : "", buildProfileURL(p.username || ""), p.followersStart || 0, p.followersEnd || 0, p.gender?.male || 0, p.gender?.female || 0, p.ageRange?.["18-24"] || 0, p.ageRange?.["25-34"] || 0, p.ageRange?.["35-44"] || 0, p.ageRange?.["45-54"] || 0, p.ageRange?.["55-64"] || 0]
         ];
-        const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "profile_data.csv"; a.click();
+        const csv = "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        downloadBlob(blob, "profile_data.csv");
     }
     window.exportCsvProfile = exportCsvProfile;
 

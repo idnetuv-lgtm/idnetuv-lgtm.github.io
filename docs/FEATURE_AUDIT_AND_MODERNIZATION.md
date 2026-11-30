@@ -11,7 +11,7 @@
 - `script.js`: shared application state, import/export, charting, filtering, edit flows, snapshots, history.
 - `style.css`: shared dashboard styling.
 - `Laporan_Harian.html`: work log editor, local storage, image attachments, JSON/XLSX export, Supabase OAuth/cloud sync.
-- `test.js`: one-off CSV/XLSX inspection, not an automated test suite.
+- `test.js`: dependency-free Node.js smoke tests for syntax, CSV safety, chart lifecycle, work-log guards, and launcher routes.
 
 ## Verified feature inventory
 ### Social dashboards
@@ -44,7 +44,7 @@
 6. Local JSON work-log import now catches parse errors and validates the logs array, dates, activity, tags, and image attachments before replacement.
 7. UI pages use inline handlers extensively, increasing CSP and maintainability constraints. The launcher was redesigned with an accessible instructions dialog and an entry card for LinkedIn.
 8. `script.js` is a 3,234-line monolith; repeated DOM rendering and compatibility placeholders complicate testing.
-9. `test.js` is a one-off file reader, not automated regression coverage.
+9. A dependency-free smoke test suite now lives in `test.js`; broader import fixtures and browser-level tests remain follow-up work.
 10. Data persistence is browser-local for social dashboards; cross-device sync/backup is not implemented there.
 
 ### Needs runtime/credentials or production data
@@ -69,7 +69,7 @@
 2. Verify semantic mappings and platform-specific exports; confirm TikTok date handling and source-header compatibility against real exports.
 3. Stabilize charts: cancel animation on teardown, respect reduced motion/page visibility, avoid duplicate listeners.
 4. Improve launcher and shared design tokens without changing business workflows.
-5. Add tests for schema normalization, CSV generation, import parsing, engagement math, aggregation and history.
+5. Expand tests for schema normalization, CSV generation, import parsing, engagement math, aggregation and history; run `node test.js` from a repository checkout.
 6. Refactor shared script into modules only after test coverage, while retaining a compatibility facade for existing HTML.
 7. Validate in browser on desktop/mobile and publish preview via PR only.
 
@@ -80,3 +80,11 @@
 - 2026-11-30: validated social JSON imports before mutation; hardened CSV exports with formula neutralization, UTF-8 BOM, and object-URL cleanup; fixed chart animation teardown on empty states.
 - 2026-11-30: hardened Daily Work Log local JSON import and Supabase load/save error handling; preserves local work when the cloud account has no row.
 - 2026-11-30: redesigned launcher and added a LinkedIn entry card; retained existing app routes and extension download target.
+
+- 2026-11-30: removed three hidden legacy export controls that referenced an undefined `exportdc()` handler; replaced the obsolete one-off `test.js` with dependency-free smoke checks.
+
+## Verification notes
+- JavaScript syntax for the changed shared script and inline HTML scripts was parsed successfully during this work.
+- CSV escaping was directly checked against quoted text, ordinary strings, numeric values, and a formula-injection payload.
+- The Node.js smoke runner is committed as `test.js`; it still needs execution from a checked-out repository using `node test.js` before release.
+- No authenticated browser session, live Supabase round-trip, real source CSV files, or browser device matrix was available here; those remain unverified.

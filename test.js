@@ -28,7 +28,7 @@ const csvEscape = vm.runInNewContext(csvHelperMatch[0] + "; csvEscape");
 assert.equal(csvEscape("plain text"), '"plain text"');
 assert.equal(csvEscape('A "quoted" caption'), '"A ""quoted"" caption"');
 const formulaPayload = '=HYPERLINK("https://example.test","open")';
-const formulaExpected = '"' + "'" + ' =HYPERLINK(""https://example.test"",""open"")'.trimStart() + '"';
+const formulaExpected = '"' + "'" + '=HYPERLINK(""https://example.test"",""open"")' + '"';
 assert.equal(csvEscape(formulaPayload), formulaExpected);
 assert.equal(csvEscape(42), '"42"');
 assert.equal(csvEscape(-5), '"-5"');

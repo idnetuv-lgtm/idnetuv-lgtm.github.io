@@ -1,319 +1,281 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Social Media Tools</title>
-    <style>
-        :root {
-            --bg-color: #f5f7fa;
-            --card-bg-color: #fff;
-            --text-color: #333;
-            --text-muted-color: #6c757d;
-            --border-color: #dfe3e8;
-            --shadow-color: rgba(0, 0, 0, 0.1);
-            --primary-color: #4a90e2;
-            --white-color: #fff;
-            --icon-bg-color: #e9f2fc;
-        }
-
-        html[data-theme='dark'] {
-            --bg-color: #121212;
-            --card-bg-color: #1e1e1e;
-            --text-color: #e0e0e0;
-            --text-muted-color: #888;
-            --border-color: #333;
-            --shadow-color: rgba(0, 0, 0, 0.4);
-            --icon-bg-color: #2c2c2c;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;            
-            line-height: 1.6;
-            transition: background-color 0.3s, color 0.3s;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-            box-sizing: border-box;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 960px;
-            margin: 0 auto;
-        }
-
-        .header-main {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 40px;
-            padding: 0 10px;
-        }
-
-        h1 {
-            color: var(--primary-color);
-            margin: 0;
-            font-size: 2.5em;
-            font-weight: 700;
-        }
-
-        #theme-toggle {
-            background: none;
-            border: 1px solid var(--border-color);
-            border-radius: 50%;
-            width: 44px;
-            height: 44px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: var(--text-color);
-            transition: background-color 0.2s, border-color 0.2s;
-        }
-        #theme-toggle:hover {
-            background-color: var(--icon-bg-color);
-        }
-
-        .launcher-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 25px;
-        }
-
-        .instructions-modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0; top: 0;
-            width: 100%; height: 100%;
-            overflow: auto;
-            background-color: rgba(0,0,0,0.6);
-            justify-content: center;
-            align-items: center;
-        }
-        .instructions-content {
-            background-color: var(--card-bg-color);
-            padding: 25px;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 600px;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .instructions-content ol { line-height: 1.8; }
-
-        .app-card {
-            background-color: var(--card-bg-color);
-            border-radius: 12px;
-            padding: 25px;
-            text-decoration: none;
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 6px var(--shadow-color);
-            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .app-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px var(--shadow-color);
-        }
-
-        .app-card-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 10px;
-            background-color: var(--icon-bg-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-
-        .app-card-icon svg {
-            width: 28px;
-            height: 28px;
-            color: var(--primary-color);
-        }
-
-        .app-card h2 {
-            margin: 0 0 10px 0;
-            font-size: 1.4em;
-        }
-
-        .app-card p {
-            margin: 0 0 20px 0;
-            color: var(--text-muted-color);
-            font-size: 0.95em;
-            flex-grow: 1;
-        }
-
-        .app-card-buttons {
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 1em;
-            font-weight: 600;
-            transition: background-color 0.2s, transform 0.1s;
-            text-align: center;
-            text-decoration: none;
-        }
-
-        .btn-primary {
-            background-color: var(--primary-color);
-            color: var(--white-color);
-        }
-        .btn-primary:hover {
-            background-color: #357abd;
-        }
-
-        .btn-secondary {
-            background-color: var(--text-muted-color);
-            color: var(--white-color);
-        }
-        .btn-secondary:hover {
-            background-color: #5a6268;
-        }
-
-        .btn-secondary {
-            background-color: var(--text-muted-color);
-            color: var(--white-color);
-        }
-        .btn-secondary:hover {
-            background-color: #5a6268;
-        }
-
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            .header-main {
-                flex-direction: column;
-                gap: 20px;
-                text-align: center;
-                margin-bottom: 30px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f8fc">
+  <meta name="description" content="Pusat kerja untuk laporan harian dan analisis performa media sosial.">
+  <title>Workspace — Social Media Tools</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f6f8fc;
+      --surface: rgba(255,255,255,.88);
+      --surface-solid: #fff;
+      --ink: #182230;
+      --muted: #667085;
+      --line: #e6eaf0;
+      --brand: #3569e8;
+      --brand-soft: #edf3ff;
+      --shadow: 0 18px 48px rgba(26, 44, 79, .08);
+      --radius: 22px;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0d1421;
+      --surface: rgba(21,31,48,.9);
+      --surface-solid: #151f30;
+      --ink: #edf2fb;
+      --muted: #a1aec2;
+      --line: #29364a;
+      --brand: #84a7ff;
+      --brand-soft: #1b2b4b;
+      --shadow: 0 18px 48px rgba(0,0,0,.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 8% -10%, rgba(71,124,255,.13), transparent 65%),
+        radial-gradient(700px 420px at 100% 8%, rgba(107,85,230,.09), transparent 62%),
+        var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:54px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:750; letter-spacing:-.03em; }
+    .brand-mark {
+      display:grid; place-items:center; width:42px; height:42px; border-radius:14px;
+      color:#fff; background:linear-gradient(145deg,#437bf0,#715ee8);
+      box-shadow:0 8px 20px rgba(65,105,230,.25); font-size:16px; font-weight:800;
+    }
+    .brand small { display:block; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .top-actions { display:flex; align-items:center; gap:12px; }
+    .theme-toggle {
+      display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--line);
+      border-radius:14px; color:var(--ink); background:var(--surface); cursor:pointer;
+    }
+    .theme-toggle:hover { border-color:var(--brand); }
+    .eyebrow { display:flex; align-items:center; gap:9px; color:var(--brand); font-size:12px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:22px; height:2px; border-radius:2px; background:currentColor; }
+    .hero { display:grid; grid-template-columns:1fr auto; align-items:end; gap:32px; margin-bottom:34px; }
+    h1 { max-width:720px; margin:14px 0 14px; font-size:clamp(38px,6vw,64px); line-height:1.02; letter-spacing:-.065em; }
+    .hero p { max-width:610px; margin:0; color:var(--muted); font-size:16px; }
+    .hero-note { align-self:end; padding:17px 19px; border:1px solid var(--line); border-radius:18px; background:var(--surface); color:var(--muted); font-size:12px; min-width:190px; }
+    .hero-note strong { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:20px; margin:38px 0 16px; }
+    .section-head h2 { margin:0; font-size:18px; letter-spacing:-.03em; }
+    .section-head p { margin:0; color:var(--muted); font-size:12px; }
+    .app-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .app-card {
+      position:relative; display:flex; flex-direction:column; min-height:260px; padding:22px;
+      border:1px solid var(--line); border-radius:var(--radius); background:var(--surface);
+      box-shadow:0 3px 14px rgba(24,34,56,.025); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+      overflow:hidden;
+    }
+    .app-card:hover { transform:translateY(-4px); border-color:rgba(70,115,230,.45); box-shadow:var(--shadow); }
+    .app-card:focus-visible, .theme-toggle:focus-visible, .btn:focus-visible, .modal-close:focus-visible {
+      outline:3px solid var(--brand); outline-offset:3px;
+    }
+    .app-icon { display:grid; place-items:center; width:46px; height:46px; margin-bottom:22px; border-radius:15px; font-size:20px; }
+    .app-icon.blue { background:#eaf1ff; color:#3569e8; }
+    .app-icon.violet { background:#f0edff; color:#7659dd; }
+    .app-icon.cyan { background:#e5f7fb; color:#1686a0; }
+    .app-icon.green { background:#e7f7ef; color:#1c9860; }
+    html[data-theme="dark"] .app-icon.blue { background:#1b2b4b; color:#9bb8ff; }
+    html[data-theme="dark"] .app-icon.violet { background:#2a2348; color:#b8a8ff; }
+    html[data-theme="dark"] .app-icon.cyan { background:#17313d; color:#8ed7e8; }
+    html[data-theme="dark"] .app-icon.green { background:#17352b; color:#83d4ad; }
+    .app-card h3 { margin:0 0 8px; font-size:18px; letter-spacing:-.035em; }
+    .app-card p { margin:0 0 20px; color:var(--muted); font-size:13px; flex:1; }
+    .card-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:11px; }
+    .card-meta span:last-child { color:var(--brand); font-weight:750; }
+    .tool-row {
+      display:flex; align-items:center; justify-content:space-between; gap:24px; padding:22px 24px;
+      border:1px solid var(--line); border-radius:var(--radius); background:var(--surface);
+    }
+    .tool-main { display:flex; align-items:center; gap:16px; min-width:0; }
+    .tool-main .app-icon { flex:0 0 auto; margin:0; }
+    .tool-main h3 { margin:0 0 4px; font-size:16px; }
+    .tool-main p { margin:0; color:var(--muted); font-size:12px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:0 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface-solid); color:var(--ink); font-size:12px; font-weight:750; cursor:pointer; white-space:nowrap; }
+    .btn-primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+    html[data-theme="dark"] .btn-primary { color:#101827; }
+    .btn:hover { filter:brightness(.98); transform:translateY(-1px); }
+    .footer { display:flex; justify-content:space-between; gap:20px; margin-top:42px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }
+    .footer strong { color:var(--ink); font-weight:700; }
+    .modal-backdrop { display:none; position:fixed; inset:0; z-index:20; padding:20px; background:rgba(8,15,28,.58); align-items:center; justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(560px,100%); max-height:min(84vh,760px); overflow:auto; padding:26px; border:1px solid var(--line); border-radius:22px; background:var(--surface-solid); box-shadow:0 30px 90px rgba(0,0,0,.25); }
+    .modal-head { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:10px; }
+    .modal-head h2 { margin:0; font-size:20px; letter-spacing:-.04em; }
+    .modal p,.modal li { color:var(--muted); font-size:13px; }
+    .modal ol { padding-left:22px; line-height:1.9; }
+    .modal code { padding:2px 6px; border-radius:6px; background:var(--brand-soft); color:var(--brand); }
+    .modal-close { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--line); border-radius:11px; background:transparent; color:var(--ink); cursor:pointer; font-size:20px; }
+    @media(max-width:850px) { .app-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .hero { grid-template-columns:1fr; } .hero-note { display:none; } .topbar { margin-bottom:40px; } }
+    @media(max-width:560px) {
+      .shell { width:min(100% - 28px,1120px); padding-top:18px; }
+      .topbar { margin-bottom:34px; }
+      .hero { margin-bottom:28px; }
+      .app-grid { grid-template-columns:1fr; gap:12px; }
+      .app-card { min-height:220px; }
+      .section-head { align-items:start; flex-direction:column; gap:4px; }
+      .tool-row { align-items:flex-start; flex-direction:column; }
+      .tool-row .btn { width:100%; }
+      .footer { flex-direction:column; gap:6px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; scroll-behavior:auto!important; } }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header-main">
-            <h1>Dashboard</h1>
-            <button id="theme-toggle" title="Ganti Mode">🌙</button>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Workspace home">
+        <span class="brand-mark">W</span>
+        <span>Workspace<small>Social media operations</small></span>
+      </a>
+      <div class="top-actions">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema">☾</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <div class="eyebrow">Your work, in one place</div>
+        <h1 id="page-title">Kerja lebih terarah.<br>Insight lebih jelas.</h1>
+        <p>Pusat kerja untuk mencatat aktivitas harian dan memahami performa konten di berbagai platform. Pilih workspace untuk mulai bekerja.</p>
+      </div>
+      <aside class="hero-note">
+        <strong>Workspace terintegrasi</strong>
+        Satu tempat untuk laporan, data konten, dan evaluasi performa.
+      </aside>
+    </section>
+
+    <section aria-labelledby="work-heading">
+      <div class="section-head">
+        <h2 id="work-heading">Workspace</h2>
+        <p>Tools untuk aktivitas dan analisis harian</p>
+      </div>
+      <div class="app-grid">
+        <a class="app-card" href="Laporan_Harian.html">
+          <span class="app-icon blue" aria-hidden="true">▤</span>
+          <h3>Laporan Harian</h3>
+          <p>Catat aktivitas, progres pekerjaan, catatan, dan dokumentasi visual dalam satu log.</p>
+          <div class="card-meta"><span>Work management</span><span>Buka workspace ↗</span></div>
+        </a>
+        <a class="app-card" href="instagram.html">
+          <span class="app-icon violet" aria-hidden="true">◎</span>
+          <h3>Instagram Insights</h3>
+          <p>Pantau reach, impressions, interaksi, pertumbuhan audiens, dan performa setiap konten.</p>
+          <div class="card-meta"><span>Social analytics</span><span>Buka dashboard ↗</span></div>
+        </a>
+        <a class="app-card" href="tiktok.html">
+          <span class="app-icon cyan" aria-hidden="true">♪</span>
+          <h3>TikTok Insights</h3>
+          <p>Kelola data video, views, likes, komentar, shares, saves, dan engagement.</p>
+          <div class="card-meta"><span>Social analytics</span><span>Buka dashboard ↗</span></div>
+        </a>
+        <a class="app-card" href="linkedin.html">
+          <span class="app-icon blue" aria-hidden="true">in</span>
+          <h3>LinkedIn Insights</h3>
+          <p>Evaluasi impressions, reactions, comments, reposts, clicks, dan pertumbuhan profil.</p>
+          <div class="card-meta"><span>Social analytics</span><span>Buka dashboard ↗</span></div>
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="tools-heading">
+      <div class="section-head">
+        <h2 id="tools-heading">Tools & integrations</h2>
+        <p>Perangkat pendukung untuk input data</p>
+      </div>
+      <div class="tool-row">
+        <div class="tool-main">
+          <span class="app-icon green" aria-hidden="true">⇩</span>
+          <div>
+            <h3>Instagram Insight Scraper</h3>
+            <p>Ekstensi Chrome untuk membantu mengambil data insight tanpa input satu per satu.</p>
+          </div>
         </div>
-
-        <div class="launcher-grid">
-            <!-- App Card: Laporan Harian -->
-            <a href="Laporan_Harian.html" class="app-card">
-                <div class="app-card-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>
-                </div>
-                <h2>Laporan Harian</h2>
-                <p>Catat dan kelola semua aktivitas pekerjaan harian Anda dengan mudah. Lacak status, platform, dan detail lainnya.</p>
-                <div class="btn btn-primary">Buka Aplikasi</div>
-            </a>
-
-            <!-- App Card: Insight Instagram -->
-            <a href="instagram.html" class="app-card">
-                <div class="app-card-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" /></svg>
-                </div>
-                <h2>Insight Instagram</h2>
-                <p>Analisis performa akun Instagram Anda. Lacak pertumbuhan followers, engagement, dan metrik penting lainnya.</p>
-                <div class="btn btn-primary">Buka Aplikasi</div>
-            </a>
-
-            <!-- App Card: Insight TikTok -->
-            <a href="tiktok.html" class="app-card">
-                <div class="app-card-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.63 2.45v16.55m12.31-3.66a14.98 14.98 0 01-7.86 2.83m7.86-2.83a14.98 14.98 0 00-1.17-6.89" /></svg>
-                </div>
-                <h2>Insight TikTok</h2>
-                <p>Dapatkan wawasan mendalam dari akun TikTok. Pantau tren video, performa suara, dan demografi audiens.</p>
-                <div class="btn btn-primary">Buka Aplikasi</div>
-            </a>
-
-            <!-- App Card: Instagram Insight Scraper -->
-            <div class="app-card">
-                <div class="app-card-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-                </div>
-                <h2>Instagram Scraper</h2>
-                <p>Ekstensi Chrome untuk mengambil data insight dari Instagram dengan mudah.</p>
-                <div class="app-card-buttons">
-                    <a href="https://drive.google.com/file/d/1pRmrZk6j9ZpDCQcZBRzmHMuSpSpQy-ZF/view?usp=sharing" target="_blank" class="btn btn-primary">Download</a>
-                    <button type="button" id="show-instructions-btn" class="btn btn-secondary">Petunjuk</button>
-                </div>
-            </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="https://drive.google.com/file/d/1pRmrZk6j9ZpDCQcZBRzmHMuSpSpQy-ZF/view?usp=sharing" target="_blank" rel="noopener noreferrer">Unduh ekstensi ↗</a>
+          <button class="btn" type="button" id="show-instructions-btn">Cara instalasi</button>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <div id="instructions-modal" class="instructions-modal">
-        <div class="instructions-content">
-            <h2>Petunjuk Instalasi Ekstensi Chrome</h2>
-            <ol>
-                <li><strong>Unduh File:</strong> Klik tombol "Download" untuk mengunduh file <code>.zip</code> ekstensi.</li>
-                <li><strong>Ekstrak File:</strong> Setelah terunduh, ekstrak file <code>.zip</code> tersebut ke dalam sebuah folder di komputer Anda.</li>
-                <li><strong>Buka Halaman Ekstensi:</strong> Buka browser Google Chrome, ketik <code>chrome://extensions</code> di address bar, lalu tekan Enter.</li>
-                <li><strong>Aktifkan Mode Developer:</strong> Di pojok kanan atas halaman ekstensi, aktifkan saklar "Developer mode" (Mode Pengembang).</li>
-                <li><strong>Muat Ekstensi:</strong> Klik tombol "Load unpacked" (Muat yang belum dibuka) yang muncul di sisi kiri atas.</li>
-                <li><strong>Pilih Folder:</strong> Arahkan ke folder tempat Anda mengekstrak file tadi, lalu klik "Select Folder".</li>
-                <li><strong>Selesai:</strong> Ekstensi sekarang sudah terpasang dan siap digunakan. Anda akan melihat ikonnya di toolbar Chrome.</li>
-            </ol>
-            <button type="button" id="close-instructions-btn" class="btn btn-primary" style="margin-top: 15px;">Tutup</button>
-        </div>
-    </div>
+    <footer class="footer">
+      <span><strong>Workspace</strong> · Social Media Operations</span>
+      <span>© 2026 · Built for focused work</span>
+    </footer>
+  </main>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const instructionsModal = document.getElementById('instructions-modal');
-            const showInstructionsBtn = document.getElementById('show-instructions-btn');
-            const closeInstructionsBtn = document.getElementById('close-instructions-btn');
+  <div class="modal-backdrop" id="instructions-modal" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+    <section class="modal">
+      <div class="modal-head">
+        <h2 id="instructions-title">Instalasi ekstensi Chrome</h2>
+        <button class="modal-close" type="button" id="close-instructions-btn" aria-label="Tutup petunjuk">×</button>
+      </div>
+      <p>Ikuti langkah berikut untuk mengaktifkan ekstensi insight scraper di browser Chrome.</p>
+      <ol>
+        <li>Unduh file ZIP ekstensi melalui tombol <strong>Unduh ekstensi</strong>, lalu ekstrak ke sebuah folder.</li>
+        <li>Buka <code>chrome://extensions</code> di address bar Chrome.</li>
+        <li>Aktifkan <strong>Developer mode</strong> di bagian kanan atas halaman.</li>
+        <li>Klik <strong>Load unpacked</strong>, lalu pilih folder hasil ekstrak.</li>
+        <li>Ekstensi akan muncul di toolbar Chrome dan siap digunakan.</li>
+      </ol>
+      <button class="btn btn-primary" type="button" id="dismiss-instructions-btn">Mengerti</button>
+    </section>
+  </div>
 
-            const themeToggle = document.getElementById('theme-toggle');
-            // Theme Toggle
-            const applyTheme = (theme) => {
-                document.documentElement.setAttribute('data-theme', theme);
-                themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
-                localStorage.setItem('theme', theme);
-            };
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      const modal = document.getElementById('instructions-modal');
+      const openButton = document.getElementById('show-instructions-btn');
+      const closeButtons = [
+        document.getElementById('close-instructions-btn'),
+        document.getElementById('dismiss-instructions-btn')
+      ];
 
-            // Cek tema yang tersimpan saat halaman dimuat
-            const savedTheme = localStorage.getItem('theme') || 'light';
-            applyTheme(savedTheme);
+      const applyTheme = (theme) => {
+        const nextTheme = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', nextTheme);
+        themeToggle.textContent = nextTheme === 'dark' ? '☀' : '☾';
+        themeToggle.setAttribute('aria-label', nextTheme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap');
+        try { localStorage.setItem('theme', nextTheme); } catch (error) { /* Storage may be unavailable. */ }
+      };
 
-            themeToggle.addEventListener('click', () => {
-                const currentTheme = localStorage.getItem('theme') || 'light';
-                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-                applyTheme(newTheme);
-            });
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('theme') || 'light'; } catch (error) { /* Keep default theme. */ }
+      applyTheme(savedTheme);
+      themeToggle.addEventListener('click', () => {
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
 
-            // Modal Logic
-            showInstructionsBtn.addEventListener('click', (e) => {
-                e.preventDefault(); // Mencegah navigasi jika tombol ada di dalam <a>
-                instructionsModal.style.display = 'flex';
-            });
-            closeInstructionsBtn.addEventListener('click', () => {
-                instructionsModal.style.display = 'none';
-            });
-            window.addEventListener('click', (e) => {
-                if (e.target === instructionsModal) instructionsModal.style.display = 'none';
-            });
-        });
-    </script>
+      const closeModal = () => {
+        modal.classList.remove('open');
+        openButton.focus();
+      };
+      openButton.addEventListener('click', () => {
+        modal.classList.add('open');
+        closeButtons[0].focus();
+      });
+      closeButtons.forEach(button => button.addEventListener('click', closeModal));
+      modal.addEventListener('click', event => {
+        if (event.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && modal.classList.contains('open')) closeModal();
+      });
+    })();
+  </script>
 </body>
 </html>

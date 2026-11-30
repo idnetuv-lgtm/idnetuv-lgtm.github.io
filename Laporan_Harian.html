@@ -863,8 +863,25 @@
             };
             populatePlatformSelects();
 
-            window.getLogs = () => JSON.parse(localStorage.getItem('workLogs')) || [];
-            window.saveLogs = (logs) => localStorage.setItem('workLogs', JSON.stringify(logs));
+            window.getLogs = () => {
+                try {
+                    const raw = localStorage.getItem('workLogs');
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed)) {
+                        console.error('workLogs storage is not an array; leaving the stored value untouched.');
+                        return [];
+                    }
+                    return parsed;
+                } catch (error) {
+                    console.error('Unable to read workLogs from localStorage:', error);
+                    return [];
+                }
+            };
+            window.saveLogs = (logs) => {
+                if (!Array.isArray(logs)) throw new TypeError('Work logs must be an array.');
+                localStorage.setItem('workLogs', JSON.stringify(logs));
+            };
 
             window.filterLogs = (logs) => {
                 const searchTerm = searchInput.value.toLowerCase();
@@ -1265,23 +1282,62 @@
 
             // Fungsi untuk memuat data dari file JSON
             jsonFileInput.addEventListener('change', (event) => {
-                const file = event.target.files[0];
+                const file = event.target.files && event.target.files[0];
                 if (!file) return;
 
                 if (confirm('Memuat file ini akan menimpa semua data yang ada. Lanjutkan?')) {
                     const reader = new FileReader();
                     reader.onload = (e) => {
-                        // Handle both raw array and {logs: [...]} object
-                        const data = JSON.parse(e.target.result);
-                        const logs = Array.isArray(data) ? data : data.logs || [];
-                        saveLogs(logs);
-                        renderTable();
-                        showAlert('Data berhasil dimuat dari file JSON!', 'success');
+                        try {
+                            const data = JSON.parse(e.target.result);
+                            const logs = Array.isArray(data) ? data : data && data.logs;
+                            if (!Array.isArray(logs)) {
+                                throw new Error('Format backup harus berupa array atau object dengan field logs berupa array.');
+                            }
+
+                            const validatedLogs = logs.map((log, index) => {
+                                if (!log || typeof log !== 'object' || Array.isArray(log)) {
+                                    throw new Error('Data log ke-' + (index + 1) + ' bukan object yang valid.');
+                                }
+                                if (typeof log.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(log.date)) {
+                                    throw new Error('Tanggal pada log ke-' + (index + 1) + ' tidak valid.');
+                                }
+                                if (typeof log.activity !== 'string') {
+                                    throw new Error('Aktivitas pada log ke-' + (index + 1) + ' harus berupa teks.');
+                                }
+                                if (log.tags !== undefined && (!Array.isArray(log.tags) || !log.tags.every(tag => typeof tag === 'string'))) {
+                                    throw new Error('Tags pada log ke-' + (index + 1) + ' tidak valid.');
+                                }
+                                if (log.images !== undefined && (!Array.isArray(log.images) || !log.images.every(image => typeof image === 'string'))) {
+                                    throw new Error('Lampiran gambar pada log ke-' + (index + 1) + ' tidak valid.');
+                                }
+                                return {
+                                    ...log,
+                                    id: log.id === undefined || log.id === null ? 'imported-' + Date.now() + '-' + index : log.id,
+                                    tags: Array.isArray(log.tags) ? log.tags : [],
+                                    images: Array.isArray(log.images) ? log.images : []
+                                };
+                            });
+
+                            saveLogs(validatedLogs);
+                            currentPage = 1;
+                            renderTable();
+                            showAlert('Data berhasil dimuat dari file JSON!', 'success');
+                        } catch (error) {
+                            console.error('Local JSON import failed:', error);
+                            showAlert('Import gagal: ' + error.message, 'danger');
+                        } finally {
+                            event.target.value = '';
+                        }
+                    };
+                    reader.onerror = () => {
+                        showAlert('File JSON gagal dibaca.', 'danger');
+                        event.target.value = '';
                     };
                     reader.readAsText(file);
+                } else {
+                    event.target.value = '';
                 }
-                // Reset file input agar bisa load file yang sama lagi
-                event.target.value = null;
             });
 
             resetAllBtn.addEventListener('click', () => {
@@ -1555,35 +1611,70 @@
 
             // Save logs to Supabase
             const saveLogsToFirestore = async () => {
-                const { data: { user } } = await supabaseClient.auth.getUser();
-                if (!user) {
-                    showAlert('Anda harus login untuk menyimpan data ke cloud.', 'danger');
-                    return;
-                }
-                updateSyncStatus('Menyimpan ke cloud...', 'info');
-                const logs = getLogs();
-                const { error } = await supabaseClient.from('worklogs').upsert({ id: user.id, logs: logs });
+                try {
+                    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+                    if (authError) throw authError;
+                    const user = authData?.user;
+                    if (!user) {
+                        showAlert('Anda harus login untuk menyimpan data ke cloud.', 'danger');
+                        return false;
+                    }
 
-                if (error) {
-                    console.error("Supabase save error:", error);
-                    updateSyncStatus('Gagal menyimpan ke cloud.', 'danger');
-                    showAlert(`Gagal menyimpan: ${error.message}`, 'danger');
-                } else {
+                    updateSyncStatus('Menyimpan ke cloud...', 'info');
+                    const logs = getLogs();
+                    const { error } = await supabaseClient.from('worklogs').upsert({ id: user.id, logs: logs });
+                    if (error) throw error;
+
                     updateSyncStatus('Data berhasil disimpan di cloud.', 'success');
                     showAlert('Data berhasil disimpan di cloud!', 'success');
+                    return true;
+                } catch (error) {
+                    console.error("Supabase save error:", error);
+                    updateSyncStatus('Gagal menyimpan ke cloud.', 'danger');
+                    showAlert('Gagal menyimpan: ' + (error.message || 'Kesalahan tidak diketahui.'), 'danger');
+                    return false;
                 }
             };
 
             // Load logs from Supabase
             const loadLogsFromFirestore = async () => {
-                const { data: { user } } = await supabaseClient.auth.getUser();
-                if (!user) return;
-                updateSyncStatus('Memuat data dari cloud...', 'info');
-                const { data, error } = await supabaseClient.from('worklogs').select('logs').eq('id', user.id).single();
-                const logs = data ? data.logs : [];
-                saveLogs(logs);
-                renderTable();
-                updateSyncStatus('Data cloud berhasil dimuat.', 'success');
+                try {
+                    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+                    if (authError) throw authError;
+                    const user = authData?.user;
+                    if (!user) {
+                        showAlert('Anda harus login untuk memuat data dari cloud.', 'danger');
+                        return false;
+                    }
+
+                    updateSyncStatus('Memuat data dari cloud...', 'info');
+                    const { data, error } = await supabaseClient
+                        .from('worklogs')
+                        .select('logs')
+                        .eq('id', user.id)
+                        .maybeSingle();
+
+                    if (error) throw error;
+                    if (!data) {
+                        // A first-time account has no cloud row yet. Do not erase local work.
+                        updateSyncStatus('Belum ada data cloud. Data lokal tetap dipertahankan.', 'warning');
+                        return true;
+                    }
+                    if (!Array.isArray(data.logs)) {
+                        throw new Error('Format data worklogs di cloud tidak valid.');
+                    }
+
+                    saveLogs(data.logs);
+                    currentPage = 1;
+                    renderTable();
+                    updateSyncStatus('Data cloud berhasil dimuat.', 'success');
+                    return true;
+                } catch (error) {
+                    console.error("Supabase load error:", error);
+                    updateSyncStatus('Gagal memuat data cloud.', 'danger');
+                    showAlert('Gagal memuat data cloud: ' + (error.message || 'Kesalahan tidak diketahui.'), 'danger');
+                    return false;
+                }
             };
 
             exportFirestoreBtn.addEventListener('click', saveLogsToFirestore);
